@@ -4,13 +4,14 @@ const fsp = require('node:fs/promises')
 const { createGistBackup } = require('./gist-backup.cjs')
 const { parsePayload } = require('./prompt-data.cjs')
 const { createDirectInsert } = require('./direct-insert.cjs')
+const { createPanelShortcut } = require('./panel-shortcut.cjs')
 const { createAppSettings } = require('./app-settings.cjs')
 const { createFirebaseAuth } = require('./firebase-auth.cjs')
 const { createOutsideClick } = require('./outside-click.cjs')
 const { createFloatingOrb } = require('./floating-orb.cjs')
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
 let mainWindow, orbWindow, panelWindow, floatingOrb, quitting = false, snapshot = null
-let outsideClick = null
+let outsideClick = null, panelShortcut = null
 let preferences = null, directInsert = null, account = null
 const webPreferences = { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
 function load(win, hash = '') {
@@ -241,7 +242,25 @@ else {
       { label: '悬浮球', submenu: floatingItems() },
       { label: '编辑', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     ]))
-    if (!globalShortcut.register('CommandOrControl+Shift+K', togglePanel)) console.warn('全局快捷键被占用，可通过悬浮球打开面板')
+    panelShortcut = createPanelShortcut({ globalShortcut,
+      settingsPath: path.join(app.getPath('userData'), 'panel-shortcut.json'), toggle: togglePanel,
+      changed: value => { for (const win of [mainWindow, orbWindow, panelWindow]) if (win && !win.isDestroyed()) win.webContents.send('desktop:shortcut-state', value) },
+    })
+    ipcMain.handle('desktop:shortcut', (event, action, value) => {
+      if (![mainWindow, orbWindow, panelWindow].some(win => trusted(event, win))) return { ok: false, error: '无权操作' }
+      try {
+        if (action === 'status') return { ok: true, data: panelShortcut.status() }
+        if (!trusted(event, mainWindow)) throw new Error('请在账号与设置中修改快捷键')
+        if (action === 'set') return { ok: true, data: panelShortcut.set(value) }
+        if (action === 'begin-capture') return { ok: true, data: panelShortcut.beginCapture() }
+        if (action === 'end-capture') return { ok: true, data: panelShortcut.endCapture() }
+        throw new Error('未知快捷键操作')
+      } catch (error) { return { ok: false, error: error.message } }
+    })
+    const endShortcutCapture = () => { if (panelShortcut.status().capturing) panelShortcut.endCapture() }
+    mainWindow.on('blur', endShortcutCapture)
+    mainWindow.on('hide', endShortcutCapture)
+    mainWindow.webContents.on('render-process-gone', endShortcutCapture)
     account.refresh().catch(() => {})
     load(mainWindow)
     load(orbWindow, 'desktop-orb')
@@ -249,5 +268,5 @@ else {
     app.on('activate', () => showMain())
   })
 }
-app.on('before-quit', () => { quitting = true; outsideClick?.stop(); floatingOrb?.cancelDrag(); directInsert?.stop(); account?.stop() })
+app.on('before-quit', () => { quitting = true; panelShortcut?.stop(); outsideClick?.stop(); floatingOrb?.cancelDrag(); directInsert?.stop(); account?.stop() })
 app.on('will-quit', () => globalShortcut.unregisterAll())

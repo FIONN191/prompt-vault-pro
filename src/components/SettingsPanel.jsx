@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePreferences } from '../PreferencesContext.jsx'
 import { THEMES } from '../utils/preferences.js'
 import packageInfo from '../../package.json'
+import PanelShortcutSettings from './PanelShortcutSettings.jsx'
 import OrbSizeSettings from './OrbSizeSettings.jsx'
 
 const PROVIDERS = [{ id: 'google.com', name: 'Google', icon: 'G' }, { id: 'github.com', name: 'GitHub', icon: '⌘' }, { id: 'apple.com', name: 'Apple', icon: '●' }]
@@ -75,7 +76,8 @@ export default function SettingsPanel({ onNavigate, onManageCategories }) {
           <option value="outside">点击面板外收起（默认）</option><option value="manual">手动收起（点击右上角叉号）</option>
         </select><span className="block text-xs text-dim mt-2">两种模式都可使用叉号或 Esc。直接插入、拖拽和文件选择不会因失去焦点而收起。</span>
       </label>}
-      <div className="border-t border-line mt-5 pt-4 flex flex-wrap gap-3 items-center justify-between"><div><p className="text-sm">快速提示词</p><p className="text-xs text-dim mt-1">⌘ / Ctrl + Shift + K · 复制与直接插入在面板内切换</p></div>{bridge && <button className={button} onClick={() => bridge.toggle()}>打开快速面板</button>}</div>
+      {bridge && <PanelShortcutSettings />}
+      <div className="border-t border-line mt-5 pt-4 flex flex-wrap gap-3 items-center justify-between"><div><p className="text-sm">快速提示词</p><p className="text-xs text-dim mt-1">复制与直接插入在面板内切换</p></div>{bridge && <button className={button} onClick={() => bridge.toggle()}>打开快速面板</button>}</div>
     </Section>
     <Section title="外观" description="主题会同步到主窗口、悬浮球和快速提示词面板。">
       <div className="grid sm:grid-cols-3 gap-3">{THEMES.map(theme => <button key={theme.id} aria-pressed={preferences.theme === theme.id} className={`text-left border rounded-xl p-4 cursor-pointer transition-colors ${preferences.theme === theme.id ? 'border-ink/50 bg-ink/5' : 'border-line hover:bg-ink/5'}`} onClick={() => run(() => savePreferences({ ...preferences, theme: theme.id }))}><div className="flex justify-between font-semibold text-sm">{theme.name}<span>{preferences.theme === theme.id ? '✓' : ''}</span></div><p className="text-xs text-dim mt-2">{theme.description}</p></button>)}</div>

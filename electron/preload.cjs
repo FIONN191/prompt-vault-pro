@@ -5,6 +5,8 @@ const listen = (channel, callback) => {
   return () => ipcRenderer.removeListener(channel, handler)
 }
 contextBridge.exposeInMainWorld('desktopPrompt', {
+  shortcut: (action, value) => ipcRenderer.invoke('desktop:shortcut', action, value),
+  onShortcut: cb => listen('desktop:shortcut-state', cb),
   settings: (action, value) => ipcRenderer.invoke('desktop:settings', action, value),
   account: (action, value) => ipcRenderer.invoke('desktop:account', action, value),
   onAccount: cb => listen('desktop:account-state', cb),

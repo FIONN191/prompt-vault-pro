@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
+import usePanelShortcut from '../hooks/usePanelShortcut.js'
+
 export default function DesktopOrb() {
   const bridge = window.desktopPrompt
+  const shortcut = usePanelShortcut()
   const [settings, setSettings] = useState({ locked: false, persistenceError: false })
   const [dragging, setDragging] = useState(false)
   const pointer = useRef(null)
@@ -25,7 +28,7 @@ export default function DesktopOrb() {
   return (
     <button className={`desktop-orb${settings.locked ? ' is-locked' : ''}${dragging ? ' is-dragging' : ''}`}
       data-locked={settings.locked} aria-label="打开快速提示词"
-      title={`快速提示词 · ⌘/Ctrl+Shift+K\n${hint}${settings.persistenceError ? '\n悬浮球设置保存失败，下次启动可能无法恢复' : ''}`}
+      title={`快速提示词 · ${shortcut?.label || '快捷键读取中'}${shortcut?.error ? '（暂不可用）' : ''}\n${hint}${settings.persistenceError ? '\n悬浮球设置保存失败，下次启动可能无法恢复' : ''}`}
       onPointerDown={event => {
         if (event.button !== 0 || !event.isPrimary) return
         event.preventDefault()

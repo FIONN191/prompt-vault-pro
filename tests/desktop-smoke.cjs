@@ -35,7 +35,7 @@ async function until(check) {
     await panel.getByPlaceholder('标题（可留空，自动生成）').waitFor()
     const state = await desktop.evaluate(({ BrowserWindow, globalShortcut }) => ({
       windows: BrowserWindow.getAllWindows().map(win => ({ title: win.getTitle(), top: win.isAlwaysOnTop(), visible: win.isVisible() })),
-      shortcut: globalShortcut.isRegistered('CommandOrControl+Shift+K'),
+      shortcut: globalShortcut.isRegistered('Alt+P'),
     }))
     assert(state.shortcut)
     assert.equal(state.windows.filter(win => win.top).length, 2)
