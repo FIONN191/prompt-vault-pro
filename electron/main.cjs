@@ -92,14 +92,20 @@ else {
       restore: () => { orbWindow.hide(); panelWindow.show(); panelWindow.focus() },
     })
     ipcMain.handle('desktop:insertion', async (event, action, value) => {
-      if (!trusted(event, panelWindow)) return { ok: false, error: '无权操作' }
+      const allowed = action === 'insert' ? trusted(event, panelWindow)
+        : trusted(event, mainWindow) || (action === 'status' && trusted(event, panelWindow))
+      if (!allowed) return { ok: false, error: '无权操作' }
       try {
         if (action === 'settings' && process.platform === 'darwin') {
           await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility')
           return { ok: true }
         }
         if (action === 'status') return await directInsert.status()
-        if (action === 'configure') return await directInsert.configure(value === true)
+        if (action === 'configure') {
+          const result = await directInsert.configure(value === true)
+          if (panelWindow && !panelWindow.isDestroyed()) panelWindow.webContents.send('desktop:insertion-state', result)
+          return result
+        }
         if (action === 'insert') {
           const prompt = snapshot?.find(p => p.id === value)
           const text = prompt && (prompt.englishPrompt || prompt.chinesePrompt || prompt.shortPrompt || prompt.strongPrompt)

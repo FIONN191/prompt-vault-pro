@@ -14,6 +14,24 @@ function Section({ title, description, children }) {
 export default function SettingsPanel({ onNavigate, onManageCategories }) {
   const bridge = window.desktopPrompt
   const { preferences, savePreferences } = usePreferences()
+  const [insertion, setInsertion] = useState(null)
+  useEffect(() => {
+    if (!bridge) return
+    let active = true
+    const refresh = () => bridge.insertion('status').then(result => {
+      if (!active) return
+      if (typeof result.enabled === 'boolean') setInsertion(result)
+      else setError(result.error || '无法读取直接插入设置')
+    }).catch(() => { if (active) setError('无法读取直接插入设置') })
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { active = false; window.removeEventListener('focus', refresh) }
+  }, [bridge])
+  const configureInsertion = enabled => run(async () => {
+    const result = await bridge.insertion('configure', enabled)
+    if (typeof result.enabled === 'boolean') setInsertion(result)
+    if (!result.ok) throw new Error(result.error || '无法更新直接插入设置')
+  })
   const [system, setSystem] = useState(null)
   const [account, setAccount] = useState(null)
   const [draft, setDraft] = useState(EMPTY_CONFIG)
@@ -76,8 +94,24 @@ export default function SettingsPanel({ onNavigate, onManageCategories }) {
           <option value="outside">点击面板外收起（默认）</option><option value="manual">手动收起（点击右上角叉号）</option>
         </select><span className="block text-xs text-dim mt-2">两种模式都可使用叉号或 Esc。直接插入、拖拽和文件选择不会因失去焦点而收起。</span>
       </label>}
+      {bridge && <div className="border-t border-line mt-5 pt-4">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" checked={!!insertion?.enabled} disabled={busy || !insertion}
+            onChange={e => configureInsertion(e.target.checked)} />
+          直接插入目标输入框
+        </label>
+        <p className="text-xs text-dim mt-2 leading-relaxed">关闭时仅复制。开启后，先点目标输入框，再打开快速面板选择提示词。只粘贴，不自动发送。</p>
+        {insertion?.enabled && !insertion.permitted && <div className="mt-3 flex flex-wrap gap-2">
+          <p role="status" className="w-full text-xs text-dim">权限未就绪，当前仅复制。授权后请重新检查。</p>
+          <button className={button} disabled={busy} onClick={() => configureInsertion(true)}>授权 / 重新检查</button>
+          {system?.platform === 'darwin' && <button className={button} disabled={busy} onClick={() => run(async () => {
+            const result = await bridge.insertion('settings')
+            if (!result.ok) throw new Error(result.error)
+          })}>打开辅助功能设置</button>}
+        </div>}
+      </div>}
       {bridge && <PanelShortcutSettings />}
-      <div className="border-t border-line mt-5 pt-4 flex flex-wrap gap-3 items-center justify-between"><div><p className="text-sm">快速提示词</p><p className="text-xs text-dim mt-1">复制与直接插入在面板内切换</p></div>{bridge && <button className={button} onClick={() => bridge.toggle()}>打开快速面板</button>}</div>
+      <div className="border-t border-line mt-5 pt-4 flex flex-wrap gap-3 items-center justify-between"><div><p className="text-sm">快速提示词</p><p className="text-xs text-dim mt-1">点击卡片使用提示词，右键编辑</p></div>{bridge && <button className={button} onClick={() => bridge.toggle()}>打开快速面板</button>}</div>
     </Section>
     <Section title="外观" description="主题会同步到主窗口、悬浮球和快速提示词面板。">
       <div className="grid sm:grid-cols-3 gap-3">{THEMES.map(theme => <button key={theme.id} aria-pressed={preferences.theme === theme.id} className={`text-left border rounded-xl p-4 cursor-pointer transition-colors ${preferences.theme === theme.id ? 'border-ink/50 bg-ink/5' : 'border-line hover:bg-ink/5'}`} onClick={() => run(() => savePreferences({ ...preferences, theme: theme.id }))}><div className="flex justify-between font-semibold text-sm">{theme.name}<span>{preferences.theme === theme.id ? '✓' : ''}</span></div><p className="text-xs text-dim mt-2">{theme.description}</p></button>)}</div>

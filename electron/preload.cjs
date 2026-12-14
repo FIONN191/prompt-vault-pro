@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('desktopPrompt', {
   onAccount: cb => listen('desktop:account-state', cb),
   openSettings: () => ipcRenderer.send('desktop:open-settings'),
   onNavigate: cb => listen('desktop:navigate', cb),
+  onInsertion: cb => listen('desktop:insertion-state', cb),
   insertion: (action, value) => ipcRenderer.invoke('desktop:insertion', action, value),
   manageData: (action, value) => ipcRenderer.invoke('desktop:data', action, value),
   toggle: () => ipcRenderer.send('desktop:toggle'),
