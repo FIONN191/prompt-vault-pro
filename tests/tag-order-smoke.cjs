@@ -24,6 +24,25 @@ async function pages(app){
  assert(used)
  assert(used.tags.includes(await panel.locator('[data-tag]').first().innerText()))
  await panel.getByLabel('标签排序').selectOption('custom')
+ const more=panel.getByRole('button',{name:'展开全部'})
+ const list=panel.locator('.qv-tags')
+ const visibleRows=()=>list.evaluate(el=>{
+  const bounds=el.getBoundingClientRect()
+  const visible=[...el.querySelectorAll('button')].filter(button=>{
+   const box=button.getBoundingClientRect()
+   return box.top>=bounds.top && box.bottom<=bounds.bottom
+  })
+  return new Set(visible.map(button=>button.offsetTop)).size
+ })
+ assert.equal(await visibleRows(),2)
+ await more.click()
+ assert(await visibleRows()>2)
+ const last=panel.locator('[data-tag]').last()
+ await last.click()
+ await panel.locator('.qv-tag-toggle').click()
+ assert.equal(await visibleRows(),2)
+ assert.equal(await last.getAttribute('aria-pressed'),'true')
+ await list.getByRole('button',{name:'全部',exact:true}).click()
  const first=panel.locator('[data-tag]').nth(0),third=panel.locator('[data-tag]').nth(2)
  const moved=await first.innerText()
  await first.dragTo(third)

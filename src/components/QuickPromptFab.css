@@ -35,8 +35,13 @@
 .qv-search-row .qv-icon { height: 45px; width: 42px; }
 .qv-favorites svg { width: 20px; height: 20px; }
 .qv-layout { color: var(--qv-accent); border-color: var(--qv-accent); background: transparent; }
-.qv-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px 6px; margin-top: 12px; max-height: 151px; overflow-y: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
-.qv-tag { display: inline-flex; align-items: center; border-radius: 20px; padding: 5px 10px; font-size: 12px; line-height: 1.4; background: var(--qv-card); color: var(--qv-muted); border: 1px solid transparent; overflow-wrap: anywhere; text-align: left; }
+.qv-tags { margin-top: 8px; max-height: 67px; overflow: clip; }
+.qv-tags.is-expanded { max-height: min(38vh, 340px); overflow-y: auto; scrollbar-width: thin; }
+.qv-tag-rows { position: relative; display: flex; flex-wrap: wrap; gap: 7px 6px; padding: 1px 2px; }
+.qv-tag { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 29px; border-radius: 20px; padding: 5px 10px; font-size: 12px; line-height: 17px; background: var(--qv-card); color: var(--qv-muted); border: 1px solid transparent; text-align: left; }
+.qv-tag-toggle { display: inline-flex; align-items: center; gap: 3px; min-height: 25px; color: var(--qv-text); white-space: nowrap; }
+.qv-tag-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.qv-tag-toggle:hover { color: var(--qv-accent); }
 .qv-tag:hover { color: var(--qv-text); border-color: var(--qv-line); }
 .qv-tag.is-active { background: var(--qv-accent-bg); color: var(--qv-accent); }
 .qv-list-heading { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 11px; color: var(--qv-muted); flex-shrink: 0; }
@@ -70,7 +75,7 @@
 .qv-input { width: 100%; min-width: 0; border: 1px solid var(--qv-line); background: var(--qv-input); color: var(--qv-text); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
 .qv-textarea { min-height: 65px; resize: vertical; }
 .qv-capture-actions { display: flex; gap: 8px; }
-@media (max-height: 600px) { .qv-tags { max-height: 80px; } .quick-vault-header { min-height: 56px; padding-top: 8px; padding-bottom: 8px; } .qv-search-area { padding-top: 8px; } }
+@media (max-height: 600px) { .quick-vault-header { min-height: 56px; padding-top: 8px; padding-bottom: 8px; } .qv-search-area { padding-top: 8px; } }
 @media (max-width: 359px) { .quick-vault-header { gap: 5px; padding-left: 9px; padding-right: 9px; } .quick-vault-brand strong { font-size: 14px; } .quick-vault-brand strong span { display: none; } .qv-add { padding: 8px; } }
 /* The search wrapper provides the focus ring; avoid a second rectangular ring. */
 html[data-theme] .quick-vault-panel .qv-search input:focus-visible { outline: none !important; }
@@ -89,12 +94,12 @@ html[data-theme] .quick-vault-panel .qv-search input:focus-visible { outline: no
 .qv-gist-settings label { display: grid; gap: 4px; font-size: 11px; }
 @media (min-width: 600px) { .qv-results.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-.qv-tools-open .qv-tags { max-height: 64px; }
-@media (max-height: 600px) { .qv-tools-open .qv-tags { display: none; } }
+.qv-tools-open .qv-tags.is-expanded { max-height: 18vh; }
+@media (max-height: 600px) { .qv-tools-open .qv-tags, .qv-tools-open .qv-tag-sort { display: none; } }
 
 @media(max-height:600px) { .qv-tools-open .qv-capture, .qv-tools-open .qv-data { max-height: 32%; } }
 .qv-tag-sort { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; color: var(--qv-muted); font-size: 11px; }
 .qv-tag-sort select { margin-left: 5px; padding: 4px 6px; border: 1px solid var(--qv-line); border-radius: 6px; background: var(--qv-card); color: var(--qv-text); }
-.qv-tag-sort small { font-size: 10px; }
+.qv-tag-sort small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qv-tag[draggable="true"] { cursor: grab; }
 .qv-tag.is-drop-target { border-color: var(--qv-accent); box-shadow: inset 0 0 0 1px var(--qv-accent); }
