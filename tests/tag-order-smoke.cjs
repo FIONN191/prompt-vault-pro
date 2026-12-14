@@ -6,7 +6,7 @@ async function pages(app){
  await app.firstWindow()
  for(let i=0;i<100&&(app.windows().length!==3||app.windows().some(p=>!p.url().startsWith('file:')));i++)await new Promise(r=>setTimeout(r,100))
  const main=app.windows().find(p=>!p.url().includes('desktop-')),panel=app.windows().find(p=>p.url().includes('desktop-panel'))
- await main.getByLabel('界面主题').waitFor();await main.evaluate(()=>window.desktopPrompt.toggle());await panel.getByLabel('标签排序').waitFor()
+ await main.getByRole('button',{name:'账号与设置',exact:true}).click();await main.evaluate(()=>window.desktopPrompt.toggle());await panel.locator('.qv-tags').waitFor()
  return {main,panel}
 }
 ;(async()=>{
@@ -23,7 +23,9 @@ async function pages(app){
  const used=await main.evaluate(()=>JSON.parse(localStorage.getItem('prompt_vault_pro_prompts_v1')).find(p=>p.useCount===1))
  assert(used)
  assert(used.tags.includes(await panel.locator('[data-tag]').first().innerText()))
- await panel.getByLabel('标签排序').selectOption('custom')
+ await main.getByLabel('标签排序').selectOption('custom')
+ assert.equal(await panel.getByLabel('标签排序').count(),0)
+ await panel.locator('[data-tag][draggable=true]').first().waitFor()
  const more=panel.getByRole('button',{name:'展开全部'})
  const list=panel.locator('.qv-tags')
  const visibleRows=()=>list.evaluate(el=>{
@@ -35,6 +37,8 @@ async function pages(app){
   return new Set(visible.map(button=>button.offsetTop)).size
  })
  assert.equal(await visibleRows(),2)
+ const arrow=await more.boundingBox(), box=await list.boundingBox()
+ assert(arrow.x>=box.x+box.width && Math.abs(arrow.y+arrow.height-box.y-box.height)<3)
  await more.click()
  assert(await visibleRows()>2)
  const last=panel.locator('[data-tag]').last()
@@ -48,12 +52,12 @@ async function pages(app){
  await first.dragTo(third)
  assert.equal(await panel.locator('[data-tag]').nth(2).innerText(),moved)
  const order=await panel.locator('[data-tag]').allTextContents()
- await panel.getByLabel('标签排序').selectOption('frequency')
- await panel.getByLabel('标签排序').selectOption('custom')
+ await main.getByLabel('标签排序').selectOption('frequency')
+ await main.getByLabel('标签排序').selectOption('custom')
  assert.deepEqual(await panel.locator('[data-tag]').allTextContents(),order)
  await panel.screenshot({path:path.join(profile,'tag-sort.png')})
  await app.evaluate(({clipboard},text)=>clipboard.writeText(text),clipboard);await app.close();app=await launch();({main,panel}=await pages(app))
- assert.equal(await panel.getByLabel('标签排序').inputValue(),'custom')
+ assert.equal(await main.getByLabel('标签排序').inputValue(),'custom')
  assert.deepEqual(await panel.locator('[data-tag]').allTextContents(),order)
  assert.equal(await main.evaluate(id=>JSON.parse(localStorage.getItem('prompt_vault_pro_prompts_v1')).find(p=>p.id===id).useCount,used.id),1)
  console.log(JSON.stringify({passed:true,profile,checks:['usage count','frequency order','deduplication','new and removed tags','drag reorder','mode switching','restart persistence']}))

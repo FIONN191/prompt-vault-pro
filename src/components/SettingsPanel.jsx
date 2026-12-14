@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePreferences } from '../PreferencesContext.jsx'
 import { THEMES } from '../utils/preferences.js'
 import packageInfo from '../../package.json'
+import useTagOrder from '../hooks/useTagOrder.js'
 import PanelShortcutSettings from './PanelShortcutSettings.jsx'
 import OrbSizeSettings from './OrbSizeSettings.jsx'
 
@@ -12,6 +13,7 @@ function Section({ title, description, children }) {
   return <section className="neon-panel p-5 sm:p-6"><h2 className="text-base font-bold mb-1">{title}</h2><p className="text-sm text-dim mb-5 leading-relaxed">{description}</p>{children}</section>
 }
 export default function SettingsPanel({ onNavigate, onManageCategories }) {
+  const { settings: tagOrder, save: saveTagOrder, error: tagError } = useTagOrder()
   const bridge = window.desktopPrompt
   const { preferences, savePreferences } = usePreferences()
   const [insertion, setInsertion] = useState(null)
@@ -110,6 +112,17 @@ export default function SettingsPanel({ onNavigate, onManageCategories }) {
           })}>打开辅助功能设置</button>}
         </div>}
       </div>}
+      <label className="block border-t border-line mt-5 pt-4 text-sm">快速面板标签排序
+        <select aria-label="标签排序" className="input-cyber block w-full mt-2 px-3 py-2"
+          value={tagOrder.mode} onChange={e => saveTagOrder({ mode: e.target.value })}>
+          <option value="frequency">使用频率</option>
+          <option value="custom">自定义</option>
+        </select>
+        <span className="block text-xs text-dim mt-2">{tagOrder.mode === 'custom'
+          ? '在快速面板拖动标签调整顺序，或选中标签后按 Alt + ← / →。'
+          : '常用提示词的标签优先显示。'}</span>
+      </label>
+      {tagError && <p role="alert">{tagError}</p>}
       {bridge && <PanelShortcutSettings />}
       <div className="border-t border-line mt-5 pt-4 flex flex-wrap gap-3 items-center justify-between"><div><p className="text-sm">快速提示词</p><p className="text-xs text-dim mt-1">点击卡片使用提示词，右键编辑</p></div>{bridge && <button className={button} onClick={() => bridge.toggle()}>打开快速面板</button>}</div>
     </Section>

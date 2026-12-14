@@ -35,11 +35,13 @@
 .qv-search-row .qv-icon { height: 45px; width: 42px; }
 .qv-favorites svg { width: 20px; height: 20px; }
 .qv-layout { color: var(--qv-accent); border-color: var(--qv-accent); background: transparent; }
-.qv-tags { margin-top: 8px; max-height: 67px; overflow: clip; }
+.qv-tag-area { position: relative; margin-top: 8px; }
+.qv-tag-toggle ~ .qv-tags { margin-right: 33px; }
+.qv-tags { max-height: 67px; overflow: clip; }
 .qv-tags.is-expanded { max-height: min(38vh, 340px); overflow-y: auto; scrollbar-width: thin; }
 .qv-tag-rows { position: relative; display: flex; flex-wrap: wrap; gap: 7px 6px; padding: 1px 2px; }
 .qv-tag { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; height: 29px; border-radius: 20px; padding: 5px 10px; font-size: 12px; line-height: 17px; background: var(--qv-card); color: var(--qv-muted); border: 1px solid transparent; text-align: left; }
-.qv-tag-toggle { display: inline-flex; align-items: center; gap: 3px; min-height: 25px; color: var(--qv-text); white-space: nowrap; }
+.qv-tag-toggle { position: absolute; top: 37px; right: 0; width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; color: var(--qv-muted); background: var(--qv-card); }
 .qv-tag-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .qv-tag-toggle:hover { color: var(--qv-accent); }
 .qv-tag:hover { color: var(--qv-text); border-color: var(--qv-line); }
@@ -95,11 +97,8 @@ html[data-theme] .quick-vault-panel .qv-search input:focus-visible { outline: no
 @media (min-width: 600px) { .qv-results.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .qv-tools-open .qv-tags.is-expanded { max-height: 18vh; }
-@media (max-height: 600px) { .qv-tools-open .qv-tags, .qv-tools-open .qv-tag-sort { display: none; } }
+@media (max-height: 600px) { .qv-tools-open .qv-tag-area { display: none; } }
 
 @media(max-height:600px) { .qv-tools-open .qv-capture, .qv-tools-open .qv-data { max-height: 32%; } }
-.qv-tag-sort { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; color: var(--qv-muted); font-size: 11px; }
-.qv-tag-sort select { margin-left: 5px; padding: 4px 6px; border: 1px solid var(--qv-line); border-radius: 6px; background: var(--qv-card); color: var(--qv-text); }
-.qv-tag-sort small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qv-tag[draggable="true"] { cursor: grab; }
 .qv-tag.is-drop-target { border-color: var(--qv-accent); box-shadow: inset 0 0 0 1px var(--qv-accent); }

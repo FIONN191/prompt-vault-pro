@@ -1,19 +1,12 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
-import { TAG_ORDER_KEY, normalizeTagOrder, rankTags, moveTag } from '../utils/tagOrder.js'
+import useTagOrder from '../hooks/useTagOrder.js'
+import { rankTags, moveTag } from '../utils/tagOrder.js'
 
 export default function QuickTagFilter({ prompts, activeTag, onSelect }) {
-  const [settings, setSettings] = useState(() => {
-    try { return normalizeTagOrder(JSON.parse(localStorage.getItem(TAG_ORDER_KEY))) } catch { return normalizeTagOrder(null) }
-  })
-  const [error, setError] = useState('')
+  const { settings, save, error } = useTagOrder()
   const [over, setOver] = useState(null)
   const dragged = useRef(null)
   const tags = useMemo(() => rankTags(prompts, settings), [prompts, settings])
-  useEffect(() => {
-    const sync = e => { if (e.key === TAG_ORDER_KEY) { try { setSettings(normalizeTagOrder(JSON.parse(e.newValue))) } catch {} } }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
   const tagList = useRef(null)
   const [expanded, setExpanded] = useState(false)
   const [limit, setLimit] = useState(null)
@@ -40,23 +33,13 @@ export default function QuickTagFilter({ prompts, activeTag, onSelect }) {
     return () => observer.disconnect()
   }, [tags])
   const cutoff = limit === null ? -1 : tags.indexOf(limit)
-  const save = next => {
-    try { localStorage.setItem(TAG_ORDER_KEY, JSON.stringify(next)); setSettings(next); setError('') }
-    catch { setError('排序保存失败，请重试') }
-  }
   const reorder = (source, target) => save({ mode: 'custom', order: moveTag(tags, source, target) })
-  return <>
-    <div className="qv-tag-sort">
-      <label>标签排序 <select aria-label="标签排序" value={settings.mode} onChange={e => save({ ...settings, mode: e.target.value })}>
-        <option value="frequency">使用频率</option><option value="custom">自定义</option>
-      </select></label>
-      <small>{settings.mode === 'custom' ? '拖拽调整 · Alt + ← / →' : '按提示词调用次数'}</small>
-      {cutoff >= 0 && <button className="qv-tag-toggle" aria-expanded={expanded}
-        onClick={() => setExpanded(value => !value)}>
-        {expanded ? '收起' : '展开全部'}
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
-      </button>}
-    </div>
+  const toggleLabel = expanded ? '收起标签' : '展开全部标签'
+  return <div className="qv-tag-area">
+    {cutoff >= 0 && <button className="qv-tag-toggle" aria-expanded={expanded}
+      aria-label={toggleLabel} title={toggleLabel} onClick={() => setExpanded(value => !value)}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+    </button>}
     {error && <small role="alert">{error}</small>}
     <div className={`qv-tags ${expanded ? 'is-expanded' : ''}`} aria-label="标签筛选">
       <div className="qv-tag-rows" ref={tagList}>
@@ -78,5 +61,5 @@ export default function QuickTagFilter({ prompts, activeTag, onSelect }) {
         }}>{tag}</button>)}
       </div>
     </div>
-  </>
+  </div>
 }
