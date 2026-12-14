@@ -49,10 +49,11 @@ export function persistPrompts(prompts) {
 }
 
 /** Load from localStorage; first run (or corrupted data) seeds the default templates. */
-export function loadPrompts() {
+export function loadPrompts({ requireExisting = false } = {}) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) {
+      if (requireExisting) throw new Error('提示词库尚未就绪')
       const seeded = cloneDefaults()
       persistPrompts(seeded)
       return seeded
@@ -61,6 +62,8 @@ export function loadPrompts() {
     if (!Array.isArray(parsed)) throw new Error('stored data is not an array')
     return parsed.map(normalizePrompt)
   } catch (e) {
+    // A background add must never reset an unreadable library.
+    if (requireExisting) throw e
     console.warn('读取本地数据失败，已重置为默认模板：', e)
     const seeded = cloneDefaults()
     persistPrompts(seeded)

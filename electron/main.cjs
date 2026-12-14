@@ -9,6 +9,8 @@ const { createAppSettings } = require('./app-settings.cjs')
 const { createFirebaseAuth } = require('./firebase-auth.cjs')
 const { createOutsideClick } = require('./outside-click.cjs')
 const { createFloatingOrb } = require('./floating-orb.cjs')
+const { createSnapliqReceiver } = require('./snapliq.cjs')
+let snapliqReceiver = null
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
 let mainWindow, orbWindow, panelWindow, floatingOrb, quitting = false, snapshot = null
 let outsideClick = null, panelShortcut = null
@@ -182,6 +184,12 @@ else {
     ipcMain.on('desktop:snapshot', (event, value) => {
       if (!trusted(event, mainWindow) || !Array.isArray(value)) return
       snapshot = value
+      if (!quitting && !DEV_URL && !snapliqReceiver && mainWindow.webContents.getURL().startsWith('file:')) {
+        snapliqReceiver = createSnapliqReceiver({
+          directory: app.getPath('userData'),
+          send: request => mainWindow.webContents.send('desktop:command', request),
+        })
+      }
       panelWindow.webContents.send('desktop:snapshot', snapshot)
     })
     ipcMain.on('desktop:ready', event => { if (trusted(event, panelWindow) && snapshot) event.sender.send('desktop:snapshot', snapshot) })
@@ -202,7 +210,11 @@ else {
     ipcMain.on('desktop:command', (event, command) => {
       if (trusted(event, panelWindow) && command && ['add', 'edit', 'copy', 'category', 'import'].includes(command.type)) mainWindow.webContents.send('desktop:command', command)
     })
-    ipcMain.on('desktop:result', (event, result) => { if (trusted(event, mainWindow)) panelWindow.webContents.send('desktop:result', result) })
+    ipcMain.on('desktop:result', (event, result) => {
+      if (!trusted(event, mainWindow)) return
+      if (snapliqReceiver?.acceptResult(result)) return
+      panelWindow.webContents.send('desktop:result', result)
+    })
     ipcMain.handle('desktop:copy', (event, text) => {
       if (!trusted(event, mainWindow) || typeof text !== 'string') return false
       clipboard.writeText(text)
@@ -262,11 +274,20 @@ else {
     mainWindow.on('hide', endShortcutCapture)
     mainWindow.webContents.on('render-process-gone', endShortcutCapture)
     account.refresh().catch(() => {})
+    // A reloading renderer cannot confirm writes. Advertise only once the
+    // main local library is connected. Never forward OCR to a development URL.
+    function stopReceiver() {
+      snapliqReceiver?.stop()
+      snapliqReceiver = null
+    }
+    mainWindow.webContents.on('did-start-loading', stopReceiver)
+    mainWindow.webContents.on('render-process-gone', stopReceiver)
+    mainWindow.on('closed', stopReceiver)
     load(mainWindow)
     load(orbWindow, 'desktop-orb')
     load(panelWindow, 'desktop-panel')
     app.on('activate', () => showMain())
   })
 }
-app.on('before-quit', () => { quitting = true; panelShortcut?.stop(); outsideClick?.stop(); floatingOrb?.cancelDrag(); directInsert?.stop(); account?.stop() })
+app.on('before-quit', () => { quitting = true; snapliqReceiver?.stop(); panelShortcut?.stop(); outsideClick?.stop(); floatingOrb?.cancelDrag(); directInsert?.stop(); account?.stop() })
 app.on('will-quit', () => globalShortcut.unregisterAll())

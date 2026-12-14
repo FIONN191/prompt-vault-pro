@@ -37,3 +37,7 @@ electron/native/prompt-insert-mac
 
 dist-auth/
 firebase-debug.log
+
+# Per-launch local receiver descriptor
+snapliq-quick-v1
+snapliq-quick-v1.*

@@ -7,7 +7,14 @@
 - 提示词和外观数据存在浏览器 / 应用的 localStorage；登录凭据单独加密保存在桌面用户目录
 - 桌面版：Electron 打包，Mac（dmg）+ Windows（exe）双端
 
-## 当前版本：v1.0.23
+## 当前版本 v1.0.24
+
+- 支持 [Snapliq](https://github.com/FIONN191/Snapliq) 桌面版 0.2.12 及以上。在 Snapliq 的「提取文字」窗口编辑提示词，点击「保存至 Prompt Vault Pro」，即可从快速提示词面板查找和使用。
+- 自动生成标题，使用默认分类，附加「快速录入」和「Snapliq」标签。保留正文的分行与缩进。重复提交相同主提示词会返回已存在，保留原有标题、标签和收藏。
+- 接收仅在本机桌面应用加载本地库后可用。保存不使用剪贴板，不向其他应用粘贴或发送，也不会触发 Gist 上传。使用普通面板和素材库无需安装 Snapliq。
+- 本机连接使用当前用户目录里的临时会话信息。只接收一段 UTF-8 文字，单条最多 1 MiB。macOS 通过 Unix 域套接字连接，Windows 通过命名管道连接。该入口不提供查询、导出或删除功能。
+
+## v1.0.23
 
 - 快速面板全局快捷键默认为 macOS `Option + P` / Windows `Alt + P`，按一次打开，再按一次收起。
 - 「账号与设置 → 启动与桌面 → 快速面板快捷键」支持点击录制组合键、保存和恢复默认，重启保留；悬浮球提示和面板底部同步显示当前组合。
@@ -202,6 +209,8 @@ Electron 交互测试需要可用的 Playwright 模块（如通过 `NODE_PATH` �
 ```bash
 node tests/sidebar-category-smoke.cjs
 node tests/categories-theme-smoke.cjs
+node --test tests/snapliq.test.mjs  # 本机连接、重复保存、失败保护
+node_modules/.bin/electron tests/snapliq-desktop-smoke.cjs  # npm run build 后用隔离资料库验证面板
 node tests/quick-panel-smoke.cjs  # macOS 原生拖动、固定、搜索、标签、收藏、录入和主题同步
 ```
 

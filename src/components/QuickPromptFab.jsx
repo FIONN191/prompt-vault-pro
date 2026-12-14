@@ -9,8 +9,8 @@ import usePanelShortcut from '../hooks/usePanelShortcut.js'
 import QuickTagFilter from './QuickTagFilter.jsx'
 import QuickPanelData from './QuickPanelData.jsx'
 import PromptEditorModal from './PromptEditorModal.jsx'
+import { quickCaptureForm } from '../utils/quickCapture.js'
 
-const hasCJK = (s) => /[㐀-鿿]/.test(s)
 const mainTextOf = (p) => p.englishPrompt || p.chinesePrompt || p.shortPrompt || p.strongPrompt || ''
 
 /* small 4-point sparkle, echoes the reference button's badge */
@@ -155,32 +155,16 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
       textRef.current?.focus()
       return
     }
-    const derived = title.trim() || body.replace(/\s+/g, ' ').slice(0, 24) || '未命名快速提示词'
-    const cjk = hasCJK(body)
     savingRef.current = true
     setSaving(true)
     setSaveError('')
     try {
-    const ok = await onQuickAdd({
-      title: derived,
-      category,
-      platform: '通用',
-      tags: ['快速录入'],
-      description: '',
-      chinesePrompt: cjk ? body : '',
-      englishPrompt: cjk ? '' : body,
-      shortPrompt: '',
-      strongPrompt: '',
-      negativePrompt: '',
-      variables: [],
-      usageNotes: '',
-      isFavorite: false,
-    })
-    if (ok !== false) {
-      setTitle('')
-      setText('')
-      textRef.current?.focus()
-    }
+      const ok = await onQuickAdd(quickCaptureForm(body, category, title))
+      if (ok !== false) {
+        setTitle('')
+        setText('')
+        textRef.current?.focus()
+      }
     } catch {
       setSaveError('保存失败，输入已保留。请检查可用存储空间后重试。')
     } finally {

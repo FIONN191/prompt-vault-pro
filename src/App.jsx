@@ -14,6 +14,7 @@ import Toast from './components/Toast.jsx'
 import CategoryManager from './components/CategoryManager.jsx'
 import { usePreferences } from './PreferencesContext.jsx'
 import { ensurePromptCategories, normalizePreferences } from './utils/preferences.js'
+import { quickCaptureForm, hasQuickCapture } from './utils/quickCapture.js'
 import { importWorkspace, persistWorkspace } from './utils/workspace.js'
 import {
   loadPrompts,
@@ -190,7 +191,9 @@ export default function App() {
   }
 
   /* quick-capture from the floating panel — creates a prompt in one shot */
-  const quickAddPrompt = (form) => {
+  const quickAddPrompt = (form, fromSnapliq = false) => {
+    const current = loadPrompts({ requireExisting: fromSnapliq })
+    if (fromSnapliq && hasQuickCapture(current, form)) return 'duplicate'
     form = { ...form, category: categories.some(c => c.id === form.category) ? form.category : categories[0].id }
     const now = new Date().toISOString()
     const created = {
@@ -200,9 +203,9 @@ export default function App() {
       updatedAt: now,
       lastUsedAt: null,
     }
-    update([created, ...loadPrompts()])
+    update([created, ...current])
     showToast('已快速存入素材库')
-    return true
+    return fromSnapliq ? 'saved' : true
   }
 
   const quickEditPrompt = (id, form) => {
@@ -260,7 +263,10 @@ export default function App() {
         if (request.type === 'category') { data = desktopHandlers.current.quickCreateCategory(request.name); ok = true }
         else if (request.type === 'import') { data = desktopHandlers.current.quickImport(request.payload); ok = true }
         else if (request.type === 'edit') ok = desktopHandlers.current.quickEditPrompt(request.id, request.form)
-        else if (request.type === 'add' && request.form &&
+        else if (request.type === 'snapliq-add' && typeof request.text === 'string') {
+          data = desktopHandlers.current.quickAddPrompt(quickCaptureForm(request.text, null, '', true), true)
+          ok = true
+        } else if (request.type === 'add' && request.form &&
           (request.form.chinesePrompt?.trim() || request.form.englishPrompt?.trim())) {
           ok = desktopHandlers.current.quickAddPrompt(request.form)
         } else if (request.type === 'copy') {
