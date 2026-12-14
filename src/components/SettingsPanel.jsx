@@ -98,6 +98,21 @@ export default function SettingsPanel({ onNavigate, onManageCategories }) {
       </label>}
       {bridge && <div className="border-t border-line mt-5 pt-4">
         <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" checked={!!system?.rightClickPaste} disabled={busy || !system}
+            onChange={e => {
+              const enabled = e.target.checked
+              run(async () => {
+                const result = await bridge.settings('right-click-paste', enabled)
+                if (!result.ok) throw new Error(result.error)
+                setSystem(result.data)
+              })
+            }} />
+          右键直接粘贴
+        </label>
+        <p className="text-xs text-dim mt-2 leading-relaxed">在快速面板的文本框中右键单击即可粘贴剪贴板文字。关闭后显示右键菜单。</p>
+      </div>}
+      {bridge && <div className="border-t border-line mt-5 pt-4">
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input type="checkbox" checked={!!insertion?.enabled} disabled={busy || !insertion}
             onChange={e => configureInsertion(e.target.checked)} />
           直接插入目标输入框

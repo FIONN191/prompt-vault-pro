@@ -77,20 +77,29 @@ execFileSync('swiftc',[path.join(root,'tests/native-orb-drag.swift'),'-o',driver
  await panel.getByLabel('解锁面板位置').click();
  await panel.getByRole('button',{name:'+ 新增',exact:true}).click();
  await title.fill('快速面板测试条目');
- // Invoke the native menu command without requiring a foreground popup in CI.
+ // A single right click should paste without showing a native menu.
  await app.evaluate(({ Menu, clipboard }) => {
    clipboard.writeText('这是一条独立测试提示词。')
+   global.pasteMenus = 0
    const popup = Menu.prototype.popup
    Menu.prototype.popup = function (options) {
      Menu.prototype.popup = popup
-     const paste = this.items.find(item => item.label === '粘贴')
-     if (paste?.enabled) paste.click()
+     global.pasteMenus++
      options.callback()
    }
  })
  await panel.locator('textarea').click({button:'right'})
  await panel.waitForFunction(() => document.querySelector('textarea').value === '这是一条独立测试提示词。')
  assert.equal(await title.inputValue(),'快速面板测试条目')
+ assert.equal(await app.evaluate(()=>global.pasteMenus),0)
+ await main.evaluate(()=>window.desktopPrompt.settings('right-click-paste',false))
+ await panel.locator('textarea').click({button:'right'})
+ await waitForMenu()
+ async function waitForMenu() {
+   for(let i=0;i<30 && !await app.evaluate(()=>global.pasteMenus);i++) await panel.waitForTimeout(50)
+   assert.equal(await app.evaluate(()=>global.pasteMenus),1)
+ }
+ await main.evaluate(()=>window.desktopPrompt.settings('right-click-paste',true))
  await panel.getByRole('button',{name:'存入素材库',exact:true}).click();
  await panel.getByText('已存入素材库',{exact:true}).waitFor();
  assert.equal(await panel.locator('textarea').inputValue(),'');

@@ -62,6 +62,7 @@ else {
       if (!trusted(event, mainWindow)) return { ok: false, error: '无权操作' }
       try {
         if (action === 'status') return { ok: true, data: settings.status() }
+        if (action === 'right-click-paste' && typeof value === 'boolean') return { ok: true, data: settings.setRightClickPaste(value) }
         if (action === 'panel-dismiss') return { ok: true, data: settings.setPanelDismissMode(value) }
         if (action === 'startup' && typeof value === 'boolean') return { ok: true, data: settings.setStartup(value) }
         throw new Error('未知设置操作')
@@ -120,9 +121,14 @@ else {
     let panelEditMenu = null
     for (const win of [mainWindow, panelWindow]) {
       const contents = win.webContents
-      contents.on('context-menu', (event, { isEditable, editFlags }) => {
+      contents.on('context-menu', (event, { isEditable, editFlags, formControlType }) => {
         if (!isEditable) return
         event.preventDefault()
+        if (win === panelWindow && ['input-text', 'input-search', 'text-area'].includes(formControlType)
+          && settings.status().rightClickPaste) {
+          if (editFlags.canPaste) contents.paste()
+          return
+        }
         const menu = Menu.buildFromTemplate([
           { label: '粘贴', enabled: editFlags.canPaste, click: () => contents.paste() },
           { label: '剪切', enabled: editFlags.canCut, click: () => contents.cut() },
