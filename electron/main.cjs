@@ -117,6 +117,26 @@ else {
     })
     const gist = createGistBackup({ settingsPath: path.join(app.getPath('userData'), 'gist-backup.json'), safeStorage, fetch: (...args) => net.fetch(...args) })
     let dataBusy = false
+    let panelEditMenu = null
+    for (const win of [mainWindow, panelWindow]) {
+      const contents = win.webContents
+      contents.on('context-menu', (event, { isEditable, editFlags }) => {
+        if (!isEditable) return
+        event.preventDefault()
+        const menu = Menu.buildFromTemplate([
+          { label: '粘贴', enabled: editFlags.canPaste, click: () => contents.paste() },
+          { label: '剪切', enabled: editFlags.canCut, click: () => contents.cut() },
+          { label: '复制', enabled: editFlags.canCopy, click: () => contents.copy() },
+          { type: 'separator' },
+          { label: '全选', enabled: editFlags.canSelectAll, click: () => contents.selectAll() },
+        ])
+        // A native popup can extend beyond the floating window's bounds.
+        if (win === panelWindow) panelEditMenu = menu
+        menu.popup({ window: win, callback: () => {
+          if (panelEditMenu === menu) panelEditMenu = null
+        } })
+      })
+    }
     ipcMain.handle('desktop:data', async (event, action, value) => {
       if (!trusted(event, panelWindow)) return { ok: false, error: '无权操作' }
       if (dataBusy) return { ok: false, error: '正在处理上一个数据操作，请稍候' }
@@ -230,7 +250,7 @@ else {
       nativeDir: path.join(__dirname.replace('app.asar', 'app.asar.unpacked'), 'native'),
       panel: panelWindow, screen,
       enabled: () => settings.status().panelDismissMode === 'outside',
-      suspended: () => dataBusy,
+      suspended: () => dataBusy || !!panelEditMenu,
       close: closePanel,
     })
     function changeLocked(value) {
