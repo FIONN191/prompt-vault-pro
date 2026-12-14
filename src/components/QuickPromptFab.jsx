@@ -224,6 +224,14 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
             <div className="qv-search-area">
               <div className="qv-search-row">
                 <div className="qv-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder="搜索提示词或标签…" aria-label="搜索提示词或标签" />{q && <button onClick={() => { setQ(''); searchRef.current?.focus() }} aria-label="清空搜索">×</button>}</div>
+                <button className={`qv-icon qv-favorites ${favoritesOnly ? 'is-active' : ''}`}
+                  aria-label="只看收藏" aria-pressed={favoritesOnly}
+                  title={favoritesOnly ? '取消收藏筛选' : `只看收藏（${prompts.filter(p => p.isFavorite).length}）`}
+                  onClick={() => setFavoritesOnly(value => !value)}>
+                  <svg viewBox="0 0 24 24" fill={favoritesOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m12 2 3.1 6.4 7 .98-5.07 4.95 1.2 7L12 18l-6.23 3.33 1.2-7L1.9 9.38l7-.98Z" />
+                  </svg>
+                </button>
                 <button className={`qv-icon qv-layout ${grid ? 'is-active' : ''}`} onClick={() => setGrid(v => !v)} aria-label={grid ? '切换列表视图' : '切换网格视图'} aria-pressed={grid} title={grid ? '列表视图' : '网格视图'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{grid ? <path d="M4 6h16M4 12h16M4 18h16"/> : <><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></>}</svg></button>
               </div>
               <QuickTagFilter prompts={prompts} activeTag={activeTag} onSelect={setActiveTag} />
@@ -238,7 +246,7 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
             </div>
 
             <footer className="qv-footer">
-              <button className={`qv-favorites ${favoritesOnly ? 'is-active' : ''}`} onClick={() => setFavoritesOnly(v => !v)} aria-pressed={favoritesOnly}><span>{favoritesOnly ? '★' : '☆'}</span> 收藏库 <small>{prompts.filter(p => p.isFavorite).length}</small></button><div className="qv-footer-meta">{onOpenSettings && <button onClick={onOpenSettings} title="打开账号与设置">设置</button>}<span>{desktop ? (shortcut?.error ? '快捷键不可用 · 设置中修改' : shortcut?.label || '快捷键读取中') : '⌘/Ctrl + K'}<span className="qv-dot">·</span>Esc 收起</span><span>{onManageData ? <button onClick={() => { setDataOpen(v => !v); setCaptureOpen(false) }} aria-expanded={dataOpen}>⚙ 提示词数据</button> : '本地保存'}</span></div><span className="qv-resize-hint" title="拖动窗口边缘调整大小" aria-hidden="true">◢</span></footer>
+              <div className="qv-footer-meta">{onOpenSettings && <button onClick={onOpenSettings} title="打开账号与设置">设置</button>}<span>{desktop ? (shortcut?.error ? '快捷键不可用 · 设置中修改' : shortcut?.label || '快捷键读取中') : '⌘/Ctrl + K'}<span className="qv-dot">·</span>Esc 收起</span><span>{onManageData ? <button onClick={() => { setDataOpen(v => !v); setCaptureOpen(false) }} aria-expanded={dataOpen}>⚙ 提示词数据</button> : '本地保存'}</span></div><span className="qv-resize-hint" title="拖动窗口边缘调整大小" aria-hidden="true">◢</span></footer>
           </aside>
           {editing && <PromptEditorModal key={editing.id} initial={editing} isNew={false}
             onClose={() => setEditing(null)}

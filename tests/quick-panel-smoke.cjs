@@ -50,9 +50,15 @@ execFileSync('swiftc',[path.join(root,'tests/native-orb-drag.swift'),'-o',driver
  await panel.getByText('已复制，切回目标应用粘贴即可',{exact:true}).waitFor();
  assert((await app.evaluate(({clipboard})=>clipboard.readText())).length>0);
  await panel.getByRole('button',{name:'全部',exact:true}).click();
- await panel.locator('.qv-favorites').click();
- assert.equal(await panel.locator('.qv-card').count(),Number(await panel.locator('.qv-favorites small').innerText()));
- await panel.locator('.qv-favorites').click();
+ const star=panel.locator('.qv-search-row').getByRole('button',{name:'只看收藏'});
+ const total=await panel.locator('.qv-card').count();
+ const favorites=await panel.locator('.qv-card .qv-star').count();
+ await star.click();
+ assert.equal(await star.getAttribute('aria-pressed'),'true');
+ assert.equal(await panel.locator('.qv-card').count(),favorites);
+ assert.equal(await panel.locator('.qv-card .qv-star').count(),favorites);
+ await star.click();
+ assert.equal(await panel.locator('.qv-card').count(),total);
  await panel.getByLabel('切换网格视图').click();
  assert(await panel.locator('.qv-results.is-grid').count());
  await panel.getByLabel('切换列表视图').click();
