@@ -56,8 +56,12 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
   const pendingCategory = useRef(null)
   const [locked, setLocked] = useState(false)
   const searchRef = useRef(null)
-  const tags = useMemo(() => [...new Set(prompts.flatMap(p => p.tags || []))].sort((a, b) => a.localeCompare(b, 'zh-CN')), [prompts])
-  useEffect(() => { if (activeTag && !tags.includes(activeTag)) setActiveTag(null) }, [tags, activeTag])
+  const categoryNames = useMemo(() => new Map(categories.map(c => [c.id, c.zh])), [categories])
+  useEffect(() => {
+    if (activeTag && !categories.some(c => c.zh === activeTag) && !prompts.some(p => p.tags.includes(activeTag))) {
+      setActiveTag(null)
+    }
+  }, [categories, prompts, activeTag])
   const changeTheme = () => {
     const theme = preferences.theme === 'light' ? 'minimal' : 'light'
     if (desktop) window.desktopPrompt.requestTheme(theme)
@@ -117,10 +121,12 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
           p.englishPrompt,
           p.shortPrompt,
           p.strongPrompt,
+          p.negativePrompt,
+          p.usageNotes,
           p.tags.join(' '),
           p.platform,
           p.category,
-          categories.find(c => c.id === p.category)?.zh,
+          categoryNames.get(p.category),
         ]
           .join('\n')
           .toLowerCase()
@@ -129,14 +135,25 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
     }
     // favorites first, then most-recently used / updated
     const recency = (p) => Math.max(time(p.lastUsedAt), time(p.updatedAt))
-    list = list.filter(p => (!favoritesOnly || p.isFavorite) && (!activeTag || p.tags.includes(activeTag)))
+    list = list.filter(p => (!favoritesOnly || p.isFavorite) && (!activeTag || p.tags.includes(activeTag) || categoryNames.get(p.category) === activeTag))
     return [...list]
       .sort((a, b) => {
         if (!!b.isFavorite !== !!a.isFavorite) return (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0)
         return recency(b) - recency(a)
       })
 
-  }, [prompts, q, categories, favoritesOnly, activeTag])
+  }, [prompts, q, categoryNames, favoritesOnly, activeTag])
+
+  const exactCategory = categories.find(c => c.zh.toLowerCase() === (activeTag || q.trim()).toLowerCase())
+  const emptyCategory = exactCategory && !favoritesOnly && !results.length &&
+    (!q.trim() || exactCategory.zh.toLowerCase().includes(q.trim().toLowerCase())) &&
+    !prompts.some(p => p.category === exactCategory.id)
+  const startCapture = () => {
+    if (exactCategory && !captureOpen) setCategory(exactCategory.id)
+    setDataOpen(false)
+    setCaptureOpen(true)
+    textRef.current?.focus()
+  }
 
   const createCategory = async () => {
     if (categoryBusy) return
@@ -202,7 +219,7 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
               <span className="quick-vault-grip" aria-hidden="true">⠿</span>
               <div className="quick-vault-brand"><strong>Prompt Vault<span>PRO</span></strong><small>快速提示词</small></div>
               <button className="qv-icon qv-theme" onClick={changeTheme} aria-label={preferences.theme === 'light' ? '切换到深色模式' : '切换到浅色模式'} title="切换明暗主题">{preferences.theme === 'light' ? '☾' : '☀'}</button>
-              <button className="qv-primary qv-add" onClick={() => { setCaptureOpen(v => !v); setDataOpen(false) }} aria-expanded={captureOpen}>{captureOpen ? '收起' : '+ 新增'}</button>
+              <button className="qv-primary qv-add" onClick={() => captureOpen ? setCaptureOpen(false) : startCapture()} aria-expanded={captureOpen}>{captureOpen ? '收起' : '+ 新增'}</button>
               {desktop && <button className={`qv-icon ${locked ? 'is-active' : ''}`} onClick={() => setLocked(v => !v)} aria-label={locked ? '解锁面板位置' : '固定面板位置'} aria-pressed={locked} title={locked ? '解锁后可拖动' : '固定面板位置'}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d={locked ? 'M8 10V7a4 4 0 0 1 8 0v3' : 'M8 10V7a4 4 0 0 1 8 0'}/></svg>
               </button>}
@@ -223,7 +240,7 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
             {dataOpen && onManageData && <QuickPanelData onManageData={onManageData} />}
             <div className="qv-search-area">
               <div className="qv-search-row">
-                <div className="qv-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder="搜索提示词或标签…" aria-label="搜索提示词或标签" />{q && <button onClick={() => { setQ(''); searchRef.current?.focus() }} aria-label="清空搜索">×</button>}</div>
+                <div className="qv-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder="搜索提示词、分类或标签…" aria-label="搜索提示词或标签" />{q && <button onClick={() => { setQ(''); searchRef.current?.focus() }} aria-label="清空搜索">×</button>}</div>
                 <button className={`qv-icon qv-favorites ${favoritesOnly ? 'is-active' : ''}`}
                   aria-label="只看收藏" aria-pressed={favoritesOnly}
                   title={favoritesOnly ? '取消收藏筛选' : `只看收藏（${prompts.filter(p => p.isFavorite).length}）`}
@@ -234,12 +251,15 @@ export default function QuickPromptFab({ prompts, onQuickAdd, onEditPrompt, onCo
                 </button>
                 <button className={`qv-icon qv-layout ${grid ? 'is-active' : ''}`} onClick={() => setGrid(v => !v)} aria-label={grid ? '切换列表视图' : '切换网格视图'} aria-pressed={grid} title={grid ? '列表视图' : '网格视图'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{grid ? <path d="M4 6h16M4 12h16M4 18h16"/> : <><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></>}</svg></button>
               </div>
-              <QuickTagFilter prompts={prompts} activeTag={activeTag} onSelect={setActiveTag} />
+              <QuickTagFilter prompts={prompts} categories={categories} query={q} activeTag={activeTag} onSelect={setActiveTag} />
             </div>
 
             <div className="qv-list-heading"><span>{favoritesOnly ? '我的收藏' : activeTag || '全部提示词'}<b>{results.length}</b></span><small>{insertion?.enabled ? insertion.permitted ? '点击插入目标输入框' : '权限未就绪 · 点击仅复制' : '点击卡片即可复制'}</small></div>
             <div className={`qv-results ${grid ? 'is-grid' : ''}`}>
-              {results.length === 0 ? <div className="qv-empty"><span>⌕</span><strong>{prompts.length ? '没有匹配的提示词' : '收藏你的第一条灵感'}</strong><p>{prompts.length ? '换个关键词，或调整标签和收藏筛选。' : '点击顶部「新增」，把常用提示词放在手边。'}</p>{prompts.length > 0 && <button className="qv-tag" onClick={() => { setQ(''); setActiveTag(null); setFavoritesOnly(false) }}>清空筛选</button>}</div> : results.map(p => <article className="qv-card" key={p.id} onContextMenu={onEditPrompt ? e => { e.preventDefault(); e.stopPropagation(); setEditing(p) } : undefined}>
+              {emptyCategory ? <div className="qv-empty">
+                <strong>「{exactCategory.zh}」分类暂无提示词</strong>
+                <button className="qv-primary" onClick={() => { setCategory(exactCategory.id); startCapture() }}>在此分类新增提示词</button>
+              </div> : results.length === 0 ? <div className="qv-empty"><span>⌕</span><strong>{prompts.length ? '没有匹配的提示词' : '收藏你的第一条灵感'}</strong><p>{prompts.length ? '换个关键词，或调整标签和收藏筛选。' : '点击顶部「新增」，把常用提示词放在手边。'}</p>{prompts.length > 0 && <button className="qv-tag" onClick={() => { setQ(''); setActiveTag(null); setFavoritesOnly(false) }}>清空筛选</button>}</div> : results.map(p => <article className="qv-card" key={p.id} onContextMenu={onEditPrompt ? e => { e.preventDefault(); e.stopPropagation(); setEditing(p) } : undefined}>
                 <button className="qv-card-copy" onClick={() => copyRow(p)} title={insertion?.enabled ? '插入到目标输入框（不发送）· 右键编辑' : '点击复制主提示词 · 右键编辑'} aria-label={`${insertion?.enabled ? '插入' : '复制'} ${p.title}`}><span className="qv-card-title">{p.isFavorite && <span className="qv-star">☆</span>}{p.title}</span><span className="qv-card-meta">{(p.tags.length ? p.tags.slice(0, 2) : [categories.find(c => c.id === p.category)?.zh || p.category]).map(tag => <span className="qv-badge" key={tag}>{tag}</span>)}</span>{grid && <span className="qv-card-description">{p.description || mainTextOf(p)}</span>}</button>
                 {onOpenPrompt && <button className="qv-detail" onClick={() => { onOpenPrompt(p); close() }} title="查看详情" aria-label={`查看详情 ${p.title}`}>↗</button>}
               </article>)}

@@ -2,11 +2,17 @@ import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import useTagOrder from '../hooks/useTagOrder.js'
 import { rankTags, moveTag } from '../utils/tagOrder.js'
 
-export default function QuickTagFilter({ prompts, activeTag, onSelect }) {
+export default function QuickTagFilter({ prompts, categories, query, activeTag, onSelect }) {
   const { settings, save, error } = useTagOrder()
   const [over, setOver] = useState(null)
   const dragged = useRef(null)
-  const tags = useMemo(() => rankTags(prompts, settings), [prompts, settings])
+  const order = useMemo(() => rankTags(prompts, settings, categories), [prompts, settings, categories])
+  const tags = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return order
+    const score = name => name.toLowerCase() === needle ? 2 : Number(name.toLowerCase().includes(needle))
+    return [...order].sort((a, b) => score(b) - score(a))
+  }, [order, query])
   const tagList = useRef(null)
   const [expanded, setExpanded] = useState(false)
   const [limit, setLimit] = useState(null)
@@ -32,8 +38,9 @@ export default function QuickTagFilter({ prompts, activeTag, onSelect }) {
     observer.observe(list)
     return () => observer.disconnect()
   }, [tags])
+  useLayoutEffect(() => { tagList.current.parentElement.scrollTop = 0 }, [query])
   const cutoff = limit === null ? -1 : tags.indexOf(limit)
-  const reorder = (source, target) => save({ mode: 'custom', order: moveTag(tags, source, target) })
+  const reorder = (source, target) => save({ mode: 'custom', order: moveTag(order, source, target) })
   const toggleLabel = expanded ? '收起标签' : '展开全部标签'
   return <div className="qv-tag-area">
     {cutoff >= 0 && <button className="qv-tag-toggle" aria-expanded={expanded}
