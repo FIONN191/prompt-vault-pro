@@ -134,8 +134,8 @@ export default function SettingsPanel({ onNavigate, onManageCategories }) {
           <option value="custom">自定义</option>
         </select>
         <span className="block text-xs text-dim mt-2">{tagOrder.mode === 'custom'
-          ? '在快速面板拖动标签调整顺序，或选中标签后按 Alt + ← / →。'
-          : '常用提示词的标签优先显示。'}</span>
+          ? '右键标签可置顶或取消置顶。可在同组内拖动，或按 Alt + ← / → 调整顺序。'
+          : '右键标签可置顶或取消置顶。其余标签按使用频率排序。'}</span>
       </label>
       {tagError && <p role="alert">{tagError}</p>}
       {bridge && <PanelShortcutSettings />}

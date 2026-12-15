@@ -1,6 +1,11 @@
 export const TAG_ORDER_KEY = 'prompt_vault_quick_tag_order_v1'
 export function normalizeTagOrder(value) {
-  return { mode: value?.mode === 'custom' ? 'custom' : 'frequency', order: [...new Set(Array.isArray(value?.order) ? value.order.filter(t => typeof t === 'string') : [])] }
+  const names = list => [...new Set(Array.isArray(list) ? list.filter(t => typeof t === 'string' && t) : [])]
+  return {
+    mode: value?.mode === 'custom' ? 'custom' : 'frequency',
+    order: names(value?.order),
+    pinned: names(value?.pinned),
+  }
 }
 export function rankTags(prompts, settings, categories = []) {
   const counts = new Map()

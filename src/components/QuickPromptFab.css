@@ -44,6 +44,7 @@
 .qv-tag-toggle { position: absolute; top: 37px; right: 0; width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; color: var(--qv-muted); background: var(--qv-card); }
 .qv-tag-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .qv-tag-toggle:hover { color: var(--qv-accent); }
+.qv-pin { display: inline-block; width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; transform: rotate(32deg); color: var(--qv-accent); pointer-events: none; }
 .qv-tag:hover { color: var(--qv-text); border-color: var(--qv-line); }
 .qv-tag.is-active { background: var(--qv-accent-bg); color: var(--qv-accent); }
 .qv-list-heading { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 11px; color: var(--qv-muted); flex-shrink: 0; }
